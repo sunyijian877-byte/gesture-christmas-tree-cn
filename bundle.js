@@ -36596,6 +36596,11 @@
     document.getElementById("help-btn").addEventListener("click", () => toggleOnboarding(true));
     document.getElementById("onboarding-close").addEventListener("click", () => toggleOnboarding(false));
     window.addEventListener("keydown", onKeyDown);
+    initDoubleTapToggle();
+    if (isTouchDevice()) {
+      document.body.classList.add("ui-hidden-all");
+      showTapHint();
+    }
     if (!isDemoMode() && !hasSeenOnboarding()) toggleOnboarding(true);
   }
   function hasSeenOnboarding() {
@@ -36641,7 +36646,7 @@
     }
     switch (e.key.toLowerCase()) {
       case "h":
-        document.body.classList.toggle("ui-hidden-all");
+        toggleAllUI();
         break;
       case "d":
         document.body.classList.toggle("debug-visible");
@@ -36655,6 +36660,60 @@
         STATE.focusTarget = null;
         break;
     }
+  }
+  function isTouchDevice() {
+    return window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+  }
+  var tapHintTimer = null;
+  function showTapHint() {
+    const hint = document.getElementById("tap-hint");
+    if (!hint) return;
+    hint.classList.remove("tap-hint-fade");
+    clearTimeout(tapHintTimer);
+    tapHintTimer = setTimeout(() => hint.classList.add("tap-hint-fade"), 4e3);
+  }
+  function hideTapHint() {
+    const hint = document.getElementById("tap-hint");
+    if (!hint) return;
+    clearTimeout(tapHintTimer);
+    hint.classList.add("tap-hint-fade");
+  }
+  function toggleAllUI() {
+    const hidden = document.body.classList.toggle("ui-hidden-all");
+    if (hidden) showTapHint();
+    else hideTapHint();
+  }
+  function initDoubleTapToggle() {
+    const isUIControl = (target) => target instanceof HTMLInputElement || target instanceof Element && target.closest("button, label, a, #onboarding");
+    document.addEventListener("dblclick", (e) => {
+      if (isUIControl(e.target)) return;
+      toggleAllUI();
+    });
+    let lastTapEnd = 0;
+    let lastTapX = 0;
+    let lastTapY = 0;
+    let startX = 0;
+    let startY = 0;
+    document.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener("touchend", (e) => {
+      const t = e.changedTouches[0];
+      if (!t) return;
+      if (Math.hypot(t.clientX - startX, t.clientY - startY) > 24) return;
+      const now2 = Date.now();
+      if (now2 - lastTapEnd < 300 && Math.hypot(t.clientX - lastTapX, t.clientY - lastTapY) < 24) {
+        if (isUIControl(e.target)) return;
+        toggleAllUI();
+        lastTapEnd = 0;
+      } else {
+        lastTapEnd = now2;
+        lastTapX = t.clientX;
+        lastTapY = t.clientY;
+      }
+    }, { passive: true });
   }
   function setStatus(text) {
     if (statusEl) statusEl.textContent = text;
