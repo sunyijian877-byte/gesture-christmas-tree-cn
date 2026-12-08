@@ -24309,24 +24309,41 @@
   }
   var nailong = null;
   var NAILONG_BASE_Y = CONFIG.particles.treeHeight / 2 + 2.8;
+  var nailongOrnaments = [];
   function createNailong() {
     new TextureLoader().load(
       "./images/nailong.png",
       (texture) => {
         texture.colorSpace = SRGBColorSpace;
-        const material = new SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
-        nailong = new Sprite(material);
+        const topperMat = new SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+        nailong = new Sprite(topperMat);
         nailong.scale.set(2.75, 4.2, 1);
         nailong.position.set(0, NAILONG_BASE_Y, 0);
         mainGroup.add(nailong);
+        const mat = new SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+        const count = 30;
+        for (let i = 0; i < count; i++) {
+          const sprite = new Sprite(mat);
+          const y = -10.5 + i / count * 20.5 + (Math.random() - 0.5) * 0.8;
+          const r = 8 * (12 - y) / 24 + 0.5;
+          const angle = i * 2.39996 + Math.random() * 0.5;
+          const h = 1.8 + Math.random() * 1;
+          sprite.scale.set(h * 0.665, h, 1);
+          sprite.position.set(Math.cos(angle) * r, y, Math.sin(angle) * r);
+          mainGroup.add(sprite);
+          nailongOrnaments.push({ sprite, baseY: y, phase: Math.random() * Math.PI * 2 });
+        }
       },
       void 0,
       () => console.warn("[tree] \u5976\u9F99\u56FE\u7247\u52A0\u8F7D\u5931\u8D25\uFF0C\u8DF3\u8FC7")
     );
   }
   function updateNailong() {
-    if (!nailong) return;
-    nailong.position.y = NAILONG_BASE_Y + Math.sin(clock.elapsedTime * 1.2) * 0.35;
+    const t = clock.elapsedTime;
+    if (nailong) nailong.position.y = NAILONG_BASE_Y + Math.sin(t * 1.2) * 0.35;
+    for (const o of nailongOrnaments) {
+      o.sprite.position.y = o.baseY + Math.sin(t * 1.2 + o.phase) * 0.25;
+    }
   }
   function rollKinds(kinds, total) {
     const counts = new Array(kinds.length).fill(0);
